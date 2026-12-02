@@ -7,7 +7,61 @@ from data_loader import load_data
 
 
 TITLE = "Steamalytics — Sistem Informasi Game Steam"
-st.set_page_config(page_title=TITLE, layout="wide")
+st.set_page_config(page_title=TITLE, layout="wide", initial_sidebar_state="collapsed")
+
+# ---- Palet & token (CSS variables) — hindari biru generik ----
+PRIMER = "#7DD3A0"        # mint/hijau aksen (warna merek)
+AKSEN = "#E0A458"         # amber hangat untuk sorotan
+MUTED = "#93A3B8"
+GARIS = "#26324A"
+LATAR = "#0B1220"
+LATAR2 = "#141E33"
+TEKS = "#E8EEF6"
+
+WARNA_RATING = {
+    "Overwhelmingly Positive": "#4ADE80",
+    "Very Positive": "#7DD3A0",
+    "Mostly Positive": "#E0A458",
+    "Mixed": "#D9A441",
+    "Negative": "#F0705A",
+    "Tanpa ulasan": "#93A3B8",
+}
+SERI_WARNA = [PRIMER, AKSEN, "#5EA8D8", "#C084E8", MUTED]
+
+# ---- CSS: spacing scale 4/8px, kartu, kontras, fokus, empty state ----
+st.markdown(f"""
+<style>
+  :root {{
+    --primer:{PRIMER}; --aksen:{AKSEN}; --muted:{MUTED};
+    --garis:{GARIS}; --latar:{LATAR}; --latar2:{LATAR2}; --teks:{TEKS};
+  }}
+  .block-container {{ padding-top: 1.5rem; padding-bottom: 3rem; max-width: 1280px; }}
+  h1 {{ font-weight: 800; letter-spacing: -0.02em; }}
+  h2, h3 {{ font-weight: 700; letter-spacing: -0.01em; }}
+  h2 {{ border-left: 3px solid var(--primer); padding-left: 0.6rem; }}
+  [data-testid="stMetric"] {{
+    background: var(--latar2); border: 1px solid var(--garis);
+    border-radius: 12px; padding: 1rem;
+  }}
+  [data-testid="stMetricLabel"] {{ color: var(--muted); }}
+  [data-testid="stMetricValue"] {{ color: var(--teks); font-weight: 700; }}
+  div[data-testid="stDataFrame"] {{
+    border: 1px solid var(--garis); border-radius: 12px; overflow: hidden;
+  }}
+  .stSelectbox, .stTextInput, .stSlider, .stMultiSelect label {{ color: var(--teks); }}
+  a {{ color: var(--primer); }}
+  a:hover {{ color: var(--aksen); }}
+  /* fokus terlihat jelas untuk aksesibilitas keyboard */
+  :focus-visible {{ outline: 2px solid var(--aksen) !important; outline-offset: 2px; }}
+  /* tombol & kontrol area sentuh minimal */
+  button[kind="primary"], .stDownloadButton > button {{ min-height: 44px; }}
+  .stCaption, [data-testid="stCaptionContainer"] {{ color: var(--muted); }}
+  hr {{ border-color: var(--garis); }}
+  /* satu halaman: sembunyikan sidebar multi-halaman lama */
+  [data-testid="stSidebar"] {{ display: none; }}
+  [data-testid="collapsedControl"] {{ display: none; }}
+</style>
+""", unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------- util
@@ -17,7 +71,14 @@ def angka(value):
 
 
 def tampilkan(fig):
-    fig.update_layout(margin=dict(t=12, b=12), separators=",.")
+    fig.update_layout(
+        margin=dict(t=12, b=12), separators=",.",
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color=MUTED),
+        colorway=SERI_WARNA,
+    )
+    fig.update_xaxes(gridcolor=GARIS)
+    fig.update_yaxes(gridcolor=GARIS)
     st.plotly_chart(fig, config={"displayModeBar": False}, width="stretch")
 
 
@@ -35,15 +96,6 @@ def label_rating(pct):
         return "Mixed"
     return "Negative"
 
-
-RATING_WARNA = {
-    "Overwhelmingly Positive": "#66c0f4",
-    "Very Positive": "#4b9fd8",
-    "Mostly Positive": "#3a7ca5",
-    "Mixed": "#c2a646",
-    "Negative": "#a34a4a",
-    "Tanpa ulasan": "#888888",
-}
 
 GENRE_LIST = ["Action", "Adventure", "RPG", "Strategy", "Simulation",
               "Sports", "Racing", "Puzzle", "Shooter", "Horror",
@@ -143,11 +195,15 @@ RENAM = {
     "num_reviews_total": "Jumlah ulasan", "peak_ccu": "Peak CCU",
     "owners_midpoint": "Estimasi pemilik", "release_year": "Tahun", "steam_url": "Steam",
 }
-katalog = hasil.head(100)[TAMPIL].rename(columns=RENAM).copy()
-katalog["Steam"] = katalog["Steam"].apply(
-    lambda u: f"[buka]({u})" if isinstance(u, str) else "")
-st.dataframe(katalog, use_container_width=True, hide_index=True, height=420)
-st.caption("Menampilkan 100 hasil teratas sesuai urutan yang dipilih. Klik 'buka' untuk halaman Steam.")
+if len(hasil) == 0:
+    st.info("Tidak ada game yang cocok dengan filter ini. Coba longgarkan rating minimum, "
+            "budget harga, atau pilih 'Semua' di kategori/genre.")
+else:
+    katalog = hasil.head(100)[TAMPIL].rename(columns=RENAM).copy()
+    katalog["Steam"] = katalog["Steam"].apply(
+        lambda u: f"[buka]({u})" if isinstance(u, str) else "")
+    st.dataframe(katalog, use_container_width=True, hide_index=True, height=420)
+    st.caption("Menampilkan 100 hasil teratas sesuai urutan yang dipilih. Klik 'buka' untuk halaman Steam.")
 
 
 # ================================================================ 4. BANDINGKAN
@@ -168,9 +224,11 @@ if len(pilihan) >= 2:
 
     b = banding.rename(columns={v: k for k, v in RENAM.items()})
     chart = px.bar(b, x="name", y=["peak_ccu", "owners_midpoint"],
-                   barmode="group",
-                   labels={"name": "Game", "value": "Nilai", "variable": "Metrik"})
-    st.plotly_chart(chart, use_container_width=True)
+                   barmode="group", color_discrete_sequence=SERI_WARNA,
+                   labels={"name": "Game", "value": "Nilai",
+                           "variable": "Metrik", "peak_ccu": "Peak CCU",
+                           "owners_midpoint": "Estimasi pemilik"})
+    tampilkan(chart)
 
     ringkas = b[["name", "price", "pct_pos_total", "num_reviews_total",
                  "peak_ccu", "owners_midpoint", "release_year"]].rename(columns=RENAM)
@@ -198,8 +256,10 @@ with g2:
     st.markdown("**Konsensus ulasan (semua aplikasi)**")
     kons = df["label_rating"].value_counts()
     fig = px.bar(x=kons.values, y=kons.index, orientation="h",
+                 color=kons.index, color_discrete_map=WARNA_RATING,
                  labels={"x": "Jumlah aplikasi", "y": "Konsensus"})
-    fig.update_yaxes(autorange="reversed", automargin=True)
+    fig.update_yaxes(autorange="reversed")
+    fig.update_layout(showlegend=False)
     tampilkan(fig)
     st.caption("Label mengikuti ambang persentase ulasan positif ala Steam.")
 
@@ -207,7 +267,7 @@ g3, g4 = st.columns(2)
 with g3:
     st.markdown("**Kategori harga**")
     fig = px.pie(names=kategori.index, values=kategori.values, hole=0.55,
-                 color_discrete_sequence=["#66C0F4", "#8A82C8"])
+                 color_discrete_sequence=[PRIMER, AKSEN])
     fig.update_traces(textinfo="label+percent",
                       hovertemplate="%{label}: %{value:,d} aplikasi<extra></extra>")
     fig.update_layout(showlegend=False)
