@@ -1,0 +1,24 @@
+# Virtual Environment
+.venv/
+venv/
+
+# Python Cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Local Editor Settings
+.vscode/
+
+# Environment Variables and Credentials
+.env
+.env.*
+.streamlit/secrets.toml
+kaggle.json
+
+# Operating System Files
+.DS_Store
+Thumbs.db
