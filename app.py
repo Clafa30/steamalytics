@@ -7,62 +7,164 @@ from data_loader import load_data
 
 
 TITLE = "Steamalytics — Eksplorasi & Info Game Steam"
-st.set_page_config(page_title=TITLE, page_icon="🎮", layout="wide")
+st.set_page_config(page_title=TITLE, page_icon="🧱", layout="wide")
 
-# ---- Palet ala Steam Store Modern (dari catatan) ----
-BIRU = "#66c0f4"        # aksen utama (electric blue)
-HIJAU = "#a4d007"       # gratis / diskon / positif
-EMAS = "#e5a93b"        # mixed / peringatan
-MERAH = "#d9534f"       # negatif
-MUTED = "#8f98a0"
-TEKS = "#c7d5e0"
-PUTIH = "#ffffff"
-GARIS = "#2a475e"
-LATAR_KARTU = "#171d25"
+# ---- Palet BLOCKY ala balok susun (LEGO-like) dari referensi style-blocky ----
+# Warna primer cerah + latar putih. 1 warna primer + aksen + netral.
+MERAH = "#D01012"
+BIRU = "#0D69AB"
+KUNING = "#F5C518"
+HIJAU = "#00852B"
+ORANYE = "#F57C20"
+UNGUP = "#5C2D91"
+DARK = "#1B1B1B"        # outline balok
+LATAR = "#F4F5F7"       # latar putih keabuan
+KARTU = "#FFFFFF"
+MUTED = "#6B6B6B"
 
-# ---- CSS ala Steam (dari catatan redesign) ----
+PALET_BRICK = [MERAH, BIRU, KUNING, HIJAU, ORANYE, UNGUP]
+
+# ---- CSS BLOCKY: balok 3D, studs, tombol chunky, karakter blocky ----
 st.markdown(f"""
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
 <style>
   .stApp {{
-    background: radial-gradient(circle at top right, #1b2838 0%, #0b121e 45%, #080d16 100%);
-    color: {TEKS};
+    background: {LATAR};
+    /* pola grid balok halus di latar */
+    background-image:
+      linear-gradient(rgba(27,27,27,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27,27,27,.035) 1px, transparent 1px);
+    background-size: 28px 28px;
+    color: {DARK};
   }}
-  .block-container {{ padding-top: 1.5rem; padding-bottom: 3rem; max-width: 1320px; }}
-  h1, h2, h3 {{ color: {PUTIH}; font-weight: 800; letter-spacing: -0.02em; }}
-  [data-testid="stMetric"] {{
-    background: linear-gradient(180deg, {LATAR_KARTU} 0%, #12171e 100%);
-    border: 1px solid {GARIS}; border-top: 3px solid {BIRU};
-    border-radius: 12px; padding: 18px 20px;
+  .block-container {{ padding-top: 1.2rem; padding-bottom: 3rem; max-width: 1320px; }}
+
+  /* Judul super blocky */
+  h1, h2, h3 {{ font-family: 'Bungee', 'Fredoka', system-ui, sans-serif; color: {DARK};
+                letter-spacing: .5px; text-transform: uppercase; }}
+  h1 {{ -webkit-text-stroke: 0; }}
+  .markdown-text-container, p, label, .stCaption {{ font-family: 'Fredoka', system-ui, sans-serif; }}
+
+  /* ===== BALOK (kartu 3D) ===== */
+  .brick {{
+    position: relative;
+    background: {KARTU};
+    border: 3px solid {DARK};
+    border-radius: 8px;
+    box-shadow: 7px 7px 0 rgba(27,27,27,.16);   /* bayangan balok = kesan 3D */
+    padding: 16px 18px 14px;
+    margin-top: 18px;
+    overflow: visible;
   }}
-  [data-testid="stMetricLabel"] {{ color: {MUTED}; text-transform: uppercase; letter-spacing: .8px; font-weight: 600; }}
-  [data-testid="stMetricValue"] {{ color: {PUTIH}; font-weight: 800; }}
+  /* studs di atas balok */
+  .studs {{ position:absolute; top:-13px; left:16px; display:flex; gap:7px; }}
+  .stud {{ width:16px; height:16px; border-radius:50%;
+          background: var(--c); border:3px solid {DARK};
+          box-shadow: inset -2px -2px 0 rgba(0,0,0,.22), inset 2px 2px 0 rgba(255,255,255,.45); }}
+  .brick-band {{ position:absolute; top:0; left:0; right:0; height:8px;
+                background: var(--c); border-bottom:3px solid {DARK};
+                border-radius: 5px 5px 0 0; }}
+  .brick-label {{ font-family:'Fredoka',sans-serif; font-weight:700; color:{MUTED};
+                 text-transform:uppercase; letter-spacing:.6px; font-size:.78rem; margin-top:6px; }}
+  .brick-value {{ font-family:'Bungee',sans-serif; font-size:1.9rem; line-height:1.1; color:{DARK}; }}
+  .brick-sub {{ font-family:'Fredoka',sans-serif; font-size:.82rem; color:{MUTED}; margin-top:4px; }}
+
+  /* ===== HERO ===== */
+  .hero {{
+    background: {KARTU}; border:3px solid {DARK}; border-radius:12px;
+    box-shadow: 9px 9px 0 rgba(27,27,27,.16);
+    padding:22px 26px; margin-bottom:10px; display:flex; align-items:center; gap:20px;
+  }}
+  .hero h1 {{ margin:0; font-size:2.1rem; }}
+  .hero h1 span {{ color: {MERAH}; }}
+  .hero p {{ margin:6px 0 0; color:{MUTED}; font-size:1rem; }}
+
+  /* ===== TOMBOL chunky (tekan turun) ===== */
+  .stButton > button {{
+    font-family:'Fredoka',sans-serif; font-weight:700; text-transform:uppercase;
+    border:3px solid {DARK} !important; border-radius:8px !important;
+    background:{KUNING} !important; color:{DARK} !important;
+    box-shadow: 0 5px 0 {DARK} !important;
+    transition: transform .05s ease, box-shadow .05s ease;
+    min-height:44px;
+  }}
+  .stButton > button:hover {{ background:{ORANYE} !important; }}
+  .stButton > button:active {{ transform: translateY(5px); box-shadow: 0 0 0 {DARK} !important; }}
+  .stButton > button:focus-visible {{ outline:3px solid {BIRU}; outline-offset:3px; }}
+
+  /* ===== TAB ===== */
+  .stTabs [data-baseweb="tab-list"] {{ gap:6px; border:none; }}
+  .stTabs [data-baseweb="tab"] {{
+    font-family:'Fredoka',sans-serif; font-weight:700; text-transform:uppercase;
+    border:3px solid {DARK}; border-radius:8px; background:{KARTU}; color:{DARK};
+    box-shadow: 0 4px 0 {DARK}; margin-right:4px;
+  }}
+  .stTabs [aria-selected="true"] {{ background:{BIRU} !important; color:#fff !important;
+                                   transform: translateY(4px); box-shadow:0 0 0 {DARK}; }}
+
+  /* ===== TABEL ===== */
   div[data-testid="stDataFrame"], div[data-testid="stDataEditor"] {{
-    border: 1px solid {GARIS}; border-radius: 12px; overflow: hidden;
+    border:3px solid {DARK}; border-radius:10px; overflow:hidden;
+    box-shadow: 7px 7px 0 rgba(27,27,27,.16);
   }}
-  a {{ color: {BIRU}; }} a:hover {{ color: {HIJAU}; }}
-  .stCaption, [data-testid="stCaptionContainer"] {{ color: {MUTED}; }}
-  :focus-visible {{ outline: 2px solid {BIRU} !important; outline-offset: 2px; }}
-  button[kind="primary"] {{ min-height: 44px; }}
-  hr {{ border-color: {GARIS}; }}
-  /* satu halaman: sembunyikan navigasi halaman lama di sidebar, filter tetap tampil */
-  [data-testid="stSidebarNav"] {{ display: none; }}
-  .badge {{ display:inline-block; padding:3px 10px; border-radius:6px; font-weight:700; font-size:.85rem; }}
-  .badge-gratis {{ background:#4c6b22; color:{HIJAU}; }}
-  .badge-bayar {{ background:{GARIS}; color:{BIRU}; }}
-  .gem {{ background:#16202d; border-left:4px solid {HIJAU}; padding:12px 16px; border-radius:8px; margin-bottom:10px; }}
+  a {{ color:{BIRU}; font-weight:600; }}
+  .stCaption, [data-testid="stCaptionContainer"] {{ color:{MUTED}; }}
+  :focus-visible {{ outline:3px solid {BIRU}; outline-offset:3px; }}
+  hr {{ border-color: rgba(27,27,27,.15); }}
+  [data-testid="stSidebar"] {{ background:{KARTU}; border-right:3px solid {DARK}; }}
+  [data-testid="stSidebarNav"] {{ display:none; }}
+
+  /* badge balok */
+  .badge {{ display:inline-block; padding:3px 10px; border-radius:6px; font-weight:700;
+           font-family:'Fredoka',sans-serif; border:2px solid {DARK}; }}
+  .badge-gratis {{ background:{HIJAU}; color:#fff; }}
+  .badge-bayar {{ background:{KUNING}; color:{DARK}; }}
+  /* kartu hidden gem */
+  .gem {{ background:{KARTU}; border:3px solid {DARK}; border-left:10px solid {HIJAU};
+         border-radius:8px; padding:12px 16px; margin-bottom:10px;
+         box-shadow:5px 5px 0 rgba(27,27,27,.14); }}
+  /* kartu bandingkan */
+  .compare {{ background:{KARTU}; border:3px solid {DARK}; border-radius:12px; padding:16px;
+             text-align:center; height:100%; box-shadow:7px 7px 0 rgba(27,27,27,.16); }}
+  .compare img {{ width:100%; border-radius:6px; border:2px solid {DARK}; margin-bottom:10px; }}
 </style>
 """, unsafe_allow_html=True)
+
+
+# ---------------------------------------------------------------- komponen blocky
+
+def karakter_blocky(warna=KUNING, ukuran=78):
+    """Karakter blocky (kepala minifig) sebagai SVG — item/objek blocky."""
+    return f"""
+    <svg viewBox="0 0 100 100" width="{ukuran}" height="{ukuran}" aria-hidden="true">
+      <rect x="40" y="6" width="20" height="16" rx="3" fill="{warna}" stroke="{DARK}" stroke-width="4"/>
+      <rect x="14" y="20" width="72" height="66" rx="7" fill="{warna}" stroke="{DARK}" stroke-width="4"/>
+      <rect x="31" y="43" width="10" height="13" fill="{DARK}"/>
+      <rect x="59" y="43" width="10" height="13" fill="{DARK}"/>
+      <path d="M34 67 q16 13 32 0" stroke="{DARK}" stroke-width="4" fill="none" stroke-linecap="round"/>
+    </svg>"""
+
+
+def balok(label, nilai, sub, warna):
+    """Kartu KPI berbentuk balok 3D dengan studs."""
+    studs = "".join(f'<span class="stud"></span>' for _ in range(3))
+    return f"""
+    <div class="brick" style="--c:{warna};">
+      <div class="brick-band"></div>
+      <div class="studs">{studs}</div>
+      <div class="brick-label">{label}</div>
+      <div class="brick-value">{nilai}</div>
+      <div class="brick-sub">{sub}</div>
+    </div>"""
 
 
 # ---------------------------------------------------------------- util
 
 def ribuan(v):
-    """Format angka dengan pemisah ribuan titik (bacaan Indonesia)."""
     return f"{int(round(v)):,}".replace(",", ".")
 
 
 def ringkas(v):
-    """Angka besar jadi ringkas ramah baca: 8,6 jt / 1,2 rb."""
     v = float(v)
     if v >= 1_000_000:
         return f"{v/1_000_000:.1f} jt".replace(".", ",")
@@ -72,22 +174,20 @@ def ringkas(v):
 
 
 def label_rating(pct):
-    """Label konsensus ulasan ala Steam + warna."""
     if pd.isna(pct):
         return "Tanpa ulasan", MUTED
     if pct >= 95:
-        return "Overwhelmingly Positive", "#4ade80"
+        return "Overwhelmingly Positive", HIJAU
     if pct >= 85:
         return "Very Positive", BIRU
     if pct >= 75:
-        return "Mostly Positive", "#5c9dd6"
+        return "Mostly Positive", "#3FA45B"
     if pct >= 60:
-        return "Mixed", EMAS
+        return "Mixed", ORANYE
     return "Negative", MERAH
 
 
 def harga_teks(p):
-    """Harga 0 -> 'Gratis', selain itu tampil $."""
     return "Gratis" if p == 0 else f"${p:,.2f}"
 
 
@@ -95,10 +195,11 @@ def tampilkan(fig):
     fig.update_layout(
         margin=dict(t=12, b=12), separators=",.",
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color=TEKS), colorway=[BIRU, HIJAU, EMAS, MERAH],
+        font=dict(color=DARK, family="Fredoka, sans-serif"),
+        colorway=PALET_BRICK,
     )
-    fig.update_xaxes(gridcolor=GARIS)
-    fig.update_yaxes(gridcolor=GARIS)
+    fig.update_xaxes(gridcolor="rgba(27,27,27,.12)", linecolor=DARK)
+    fig.update_yaxes(gridcolor="rgba(27,27,27,.12)", linecolor=DARK)
     st.plotly_chart(fig, config={"displayModeBar": False}, width="stretch")
 
 
@@ -111,13 +212,10 @@ GENRE_LIST = ["Action", "Adventure", "RPG", "Strategy", "Simulation",
 
 @st.cache_data(show_spinner=False)
 def siapkan_data():
-    df = load_data()
-    df = df.copy()
+    df = load_data().copy()
     df["genre_utama"] = df["genres_text"].fillna("").str.split(" | ", regex=False).str[0]
-    # Cover header dari CDN Steam (catatan B5)
     df["cover"] = df["appid"].apply(
         lambda x: f"https://cdn.akamai.steamstatic.com/steam/apps/{x}/header.jpg")
-    # Pemilik masuk akal? (catatan A2) — kalau lebih kecil dari Peak CCU, anggap tak tersedia
     df["pemilik_ok"] = df["owners_midpoint"] >= df["peak_ccu"]
     return df
 
@@ -125,67 +223,57 @@ def siapkan_data():
 df = siapkan_data()
 
 
-# ================================================================ HEADER
+# ================================================================ HERO
 
 st.markdown(f"""
-<div style="background:linear-gradient(135deg, rgba(27,40,56,.9) 0%, rgba(42,71,94,.6) 100%);
-            border:1px solid {GARIS}; border-radius:14px; padding:24px 28px; margin-bottom:16px;">
-  <h1 style="margin:0; font-size:2.1rem; color:{PUTIH};">🎮 Steam<span style="color:{BIRU};">alytics</span></h1>
-  <p style="color:{MUTED}; margin:6px 0 0;">Temukan game Steam terbaik, cek keramaian pemain aktif,
-     dan bandingkan sebelum membeli.</p>
+<div class="hero">
+  {karakter_blocky(KUNING, 84)}
+  <div>
+    <h1>🧱 Steam<span>alytics</span></h1>
+    <p>Temukan game Steam terbaik, cek keramaian pemain, dan bandingkan sebelum membeli.</p>
+  </div>
 </div>
 """, unsafe_allow_html=True)
 
 
-# ================================================================ SIDEBAR FILTER
+# ================================================================ SIDEBAR
 
 with st.sidebar:
-    st.markdown("### 🎛️ Filter Pencarian Game")
-    st.caption("Sesuaikan kriteria game yang ingin kamu cari.")
+    st.markdown("### 🧱 Filter Game")
+    st.caption("Susun kriteria game yang kamu cari.")
 
     cari = st.text_input("Cari judul game", placeholder="Contoh: Stardew, Dota, Rust...")
-
     kate = st.radio("Model Harga", ["Semua Game", "Gratis (Free-to-Play)", "Berbayar"])
 
-    # catatan A5: batas harga dari data + opsi tanpa batas
     harga_maks_data = float(df["price"].max())
     tanpa_batas = st.checkbox("Tanpa batas harga", value=True)
-    if not tanpa_batas:
-        max_price = st.slider("Batas Harga Maksimum", 0.0,
-                              float(np.ceil(harga_maks_data / 10) * 10), 60.0, 5.0,
-                              format="$%.0f")
-    else:
-        max_price = harga_maks_data + 1
+    max_price = (harga_maks_data + 1) if tanpa_batas else st.slider(
+        "Batas Harga Maksimum", 0.0, float(np.ceil(harga_maks_data / 10) * 10), 60.0, 5.0,
+        format="$%.0f")
 
-    # catatan A4/C4: preset rating, default "Semua"
-    rating_preset = st.selectbox("Kualitas Ulasan Pemain", [
-        "Semua Rating (0%+)", "Mixed ke atas (60%+)",
-        "Mostly Positive ke atas (75%+)", "Very Positive ke atas (85%+)",
-        "Overwhelmingly Positive (95%+)"])
+    rating_preset = st.selectbox("Kualitas Ulasan", [
+        "Semua Rating (0%+)", "Mixed ke atas (60%+)", "Mostly Positive ke atas (75%+)",
+        "Very Positive ke atas (85%+)", "Overwhelmingly Positive (95%+)"])
     min_rating = {"Semua Rating (0%+)": 0, "Mixed ke atas (60%+)": 60,
-                  "Mostly Positive ke atas (75%+)": 75,
-                  "Very Positive ke atas (85%+)": 85,
+                  "Mostly Positive ke atas (75%+)": 75, "Very Positive ke atas (85%+)": 85,
                   "Overwhelmingly Positive (95%+)": 95}[rating_preset]
 
-    # catatan C4: default minimal ulasan masuk akal
-    min_ulasan = st.selectbox("Minimal Jumlah Ulasan", [0, 50, 100, 1000, 10000], index=1)
-
+    min_ulasan = st.selectbox("Minimal Ulasan", [0, 50, 100, 1000, 10000], index=1)
     genre = st.selectbox("Genre", ["Semua"] + GENRE_LIST)
-
     plats = st.multiselect("Sistem Operasi", ["Windows", "Mac", "Linux"],
-                           placeholder="Semua platform")  # catatan C2
+                           placeholder="Semua platform")
 
     st.divider()
-    urut = st.selectbox("Urutkan Berdasarkan", [
-        "Paling ramai dimainkan", "Rating positif tertinggi",
-        "Ulasan terbanyak", "Paling baru rilis", "Termurah", "Terbanyak dimiliki"])
+    urut = st.selectbox("Urutkan", [
+        "Paling ramai dimainkan", "Rating positif tertinggi", "Ulasan terbanyak",
+        "Paling baru rilis", "Termurah", "Terbanyak dimiliki"])
     show_idr = st.toggle("Tampilkan estimasi Rupiah (1 USD ≈ Rp16.000)", value=False)
 
-    if st.button("🔄 Reset Filter", use_container_width=True):  # catatan C3
+    if st.button("🔄 Reset Filter", use_container_width=True):
         st.rerun()
 
 
-# ---- terapkan filter
+# ---- filter
 hasil = df.copy()
 if cari.strip():
     hasil = hasil[hasil["name"].str.contains(cari.strip(), case=False, na=False)]
@@ -201,43 +289,42 @@ hasil = hasil[hasil["pct_pos_total"] >= min_rating]
 hasil = hasil[hasil["num_reviews_total"] >= min_ulasan]
 hasil = hasil[hasil["price"] <= max_price]
 
-URUT = {
-    "Paling ramai dimainkan": ("peak_ccu", False),
-    "Rating positif tertinggi": ("pct_pos_total", False),
-    "Ulasan terbanyak": ("num_reviews_total", False),
-    "Paling baru rilis": ("release_year", False),
-    "Termurah": ("price", True),
-    "Terbanyak dimiliki": ("owners_midpoint", False),
-}
+URUT = {"Paling ramai dimainkan": ("peak_ccu", False),
+        "Rating positif tertinggi": ("pct_pos_total", False),
+        "Ulasan terbanyak": ("num_reviews_total", False),
+        "Paling baru rilis": ("release_year", False),
+        "Termurah": ("price", True),
+        "Terbanyak dimiliki": ("owners_midpoint", False)}
 kolom, naik = URUT[urut]
 hasil = hasil.sort_values(kolom, ascending=naik)
 
 
-# ================================================================ KPI
+# ================================================================ KPI BALOK
 
 col1, col2, col3, col4 = st.columns(4)
 top_game = hasil.iloc[0] if not hasil.empty else None
-with col1:
-    st.metric("Game Ditemukan", ribuan(len(hasil)), "sesuai filter aktif")
-with col2:
-    st.metric("Gratis (Free-to-Play)", ribuan((hasil["price"] == 0).sum()), "langsung main")
-with col3:
-    st.metric("Game Berbayar", ribuan((hasil["price"] > 0).sum()), "mulai dari $0.99")
-with col4:
-    st.metric("Rekor Pemain Aktif",
-              ringkas(hasil["peak_ccu"].max()),
-              top_game["name"][:22] if top_game is not None else "-")
+warna_kpi = [MERAH, HIJAU, KUNING, BIRU]
+nilai_kpi = [
+    ("Game Ditemukan", ribuan(len(hasil)), "sesuai filter aktif"),
+    ("Gratis (F2P)", ribuan((hasil["price"] == 0).sum()), "langsung main"),
+    ("Game Berbayar", ribuan((hasil["price"] > 0).sum()), "mulai dari $0.99"),
+    ("Rekor Pemain", ringkas(hasil["peak_ccu"].max()),
+     top_game["name"][:20] if top_game is not None else "-"),
+]
+for c, (label, nilai, sub), warna in zip([col1, col2, col3, col4], nilai_kpi, warna_kpi):
+    c.markdown(balok(label, nilai, sub, warna), unsafe_allow_html=True)
 
-st.caption("💡 Rekor Pemain Aktif = jumlah pemain online bersamaan tertinggi yang pernah tercatat, bukan total pemilik.")
+st.caption("🧱 Rekor Pemain Aktif = pemain online bersamaan tertinggi yang pernah tercatat, "
+           "bukan total pemilik.")
 
 
 # ================================================================ TABS
 
 tab_explore, tab_compare, tab_stats = st.tabs([
-    "🕹️ Eksplorasi Katalog", "⚖️ Bandingkan Game", "📊 Tren & Rekomendasi"])
+    "🕹️ Katalog Game", "⚖️ Bandingkan", "📊 Tren & Rekomendasi"])
 
 
-# ---------------------------------------------------------------- TAB 1: KATALOG
+# ---------------------------------------------------------------- TAB 1
 
 with tab_explore:
     if hasil.empty:
@@ -245,9 +332,7 @@ with tab_explore:
                    "atau ubah genre di panel kiri.")
     else:
         st.caption(f"Menampilkan 100 teratas dari {ribuan(len(hasil))} game. "
-                   "Centang **Bandingkan** untuk memilih game ke tab sebelah.")
-
-        # catatan A8: harga -> "Gratis"; A2: sembunyikan pemilik tak masuk akal
+                   "Centang **Bandingkan** untuk memilih ke tab sebelah.")
         kat = hasil.head(100).copy()
         kat["Harga"] = kat["price"].apply(
             lambda x: "Gratis" if x == 0 else
@@ -259,8 +344,8 @@ with tab_explore:
         kat["Pilih"] = False
 
         edit = st.data_editor(
-            kat[["name", "cover", "Harga", "Rating", "num_reviews_total",
-                 "peak_ccu", "Pemilik", "release_year", "genre_utama", "steam_url", "Pilih"]]
+            kat[["name", "cover", "Harga", "Rating", "num_reviews_total", "peak_ccu",
+                 "Pemilik", "release_year", "genre_utama", "steam_url", "Pilih"]]
             .rename(columns={"name": "Judul", "cover": "Cover", "num_reviews_total": "Ulasan",
                              "peak_ccu": "Rekor Pemain", "release_year": "Rilis",
                              "genre_utama": "Genre", "steam_url": "Toko Steam"}),
@@ -282,19 +367,16 @@ with tab_explore:
             disabled=["Judul", "Cover", "Harga", "Rating", "Ulasan", "Rekor Pemain",
                       "Pemilik", "Rilis", "Genre", "Toko Steam"],
         )
-        # simpan pilihan ke session biar tab bandingkan bisa pakai
         st.session_state["pilihan"] = edit[edit["Pilih"]]["Judul"].tolist()
 
 
-# ---------------------------------------------------------------- TAB 2: BANDINGKAN
+# ---------------------------------------------------------------- TAB 2
 
 with tab_compare:
-    st.subheader("⚖️ Bandingkan Game Head-to-Head")
-    st.caption("Pilih 2–4 game untuk melihat mana yang lebih unggul di harga, rating, dan keramaian.")
-
-    pilihan_sebelumnya = st.session_state.get("pilihan", [])
-    default = pilihan_sebelumnya if len(pilihan_sebelumnya) >= 2 else \
-        ["Counter-Strike 2", "Dota 2"]  # catatan D2: contoh bawaan
+    st.subheader("⚖️ Bandingkan Game")
+    st.caption("Pilih 2–4 game untuk melihat mana yang lebih unggul.")
+    pilihan = st.session_state.get("pilihan", [])
+    default = pilihan if len(pilihan) >= 2 else ["Counter-Strike 2", "Dota 2"]
     compare_list = st.multiselect(
         "Pilih game (maksimal 4)", options=df["name"].tolist(),
         default=[g for g in default if g in set(df["name"])][:4],
@@ -317,9 +399,9 @@ with tab_compare:
                      else f'<span class="badge badge-bayar">${row["price"]:.2f}</span>')
             pemilik = ringkas(row["owners_midpoint"]) if row["pemilik_ok"] else "Belum tersedia"
             c.markdown(f"""
-            <div style="background:#16202d;border:1px solid {GARIS};border-radius:12px;padding:16px;text-align:center;height:100%;">
-              <img src="{row['cover']}" alt="{row['name']}" style="width:100%;border-radius:8px;margin-bottom:12px;">
-              <h4 style="color:{PUTIH};margin:0 0 8px;">{row['name']}</h4>
+            <div class="compare">
+              <img src="{row['cover']}" alt="{row['name']}">
+              <h4 style="margin:0 0 8px;">{row['name']}</h4>
               <div style="margin-bottom:12px;">{badge}</div>
               <p style="margin:6px 0;font-size:.9rem;"><b>Rating:</b> {crown_r}<span style="color:{warna};">{row['pct_pos_total']:.0f}% {lab}</span></p>
               <p style="margin:6px 0;font-size:.9rem;"><b>Rekor Pemain:</b> {crown_c}{ribuan(row['peak_ccu'])}</p>
@@ -330,10 +412,10 @@ with tab_compare:
             c.link_button("Buka di Steam ↗", row["steam_url"], use_container_width=True)
 
 
-# ---------------------------------------------------------------- TAB 3: TREN & REKOMENDASI
+# ---------------------------------------------------------------- TAB 3
 
 with tab_stats:
-    # catatan F2: hidden gems
+    st.markdown(f"{karakter_blocky(HIJAU, 44)}", unsafe_allow_html=True)
     st.markdown("#### 💎 Hidden Gems — rating tinggi, belum terlalu terkenal")
     gems = hasil[(hasil["pct_pos_total"] >= 90) & (hasil["price"] <= 15) &
                  (hasil["num_reviews_total"].between(500, 10000))].head(6)
@@ -345,7 +427,7 @@ with tab_stats:
             st.markdown(f"""
             <div class="gem">
               <div style="display:flex;justify-content:space-between;align-items:center;">
-                <b style="color:{PUTIH};font-size:1.05rem;">{g['name']}</b>
+                <b style="font-size:1.05rem;">{g['name']}</b>
                 <span class="badge {'badge-gratis' if g['price']==0 else 'badge-bayar'}">{harga_teks(g['price'])}</span>
               </div>
               <div style="color:{MUTED};font-size:.85rem;margin-top:4px;">
@@ -357,57 +439,51 @@ with tab_stats:
     st.divider()
     c1, c2 = st.columns(2)
     with c1:
-        # catatan E2: Top 10 rekor pemain
-        st.markdown("#### 🔥 10 Game Paling Ramai Dimainkan")
+        st.markdown("#### 🔥 10 Game Paling Ramai")
         top = df.nlargest(10, "peak_ccu").sort_values("peak_ccu")
         fig = px.bar(top, x="peak_ccu", y="name", orientation="h",
-                     color="peak_ccu", color_continuous_scale=["#2a475e", BIRU],
-                     text_auto=".2s", labels={"name": "", "peak_ccu": "Rekor Pemain Aktif"})
-        fig.update_layout(coloraxis_showscale=False)
+                     color_discrete_sequence=[MERAH], text_auto=".2s",
+                     labels={"name": "", "peak_ccu": "Rekor Pemain Aktif"})
         tampilkan(fig)
     with c2:
-        # catatan E3: konsensus urut sentimen, pisahkan tanpa ulasan
-        st.markdown("#### 🗳️ Konsensus Ulasan Pemain")
-        urutan_sentimen = ["Overwhelmingly Positive", "Very Positive", "Mostly Positive",
-                           "Mixed", "Negative"]
+        st.markdown("#### 🗳️ Konsensus Ulasan")
+        urutan = ["Overwhelmingly Positive", "Very Positive", "Mostly Positive", "Mixed", "Negative"]
         kons = df["pct_pos_total"].apply(lambda p: label_rating(p)[0])
         tanpa = (kons == "Tanpa ulasan").sum()
-        nilai = kons.value_counts().reindex(urutan_sentimen).fillna(0)
+        nilai = kons.value_counts().reindex(urutan).fillna(0)
         fig = px.bar(x=nilai.values, y=nilai.index, orientation="h",
                      color=nilai.index, color_discrete_map={
-                         "Overwhelmingly Positive": "#4ade80", "Very Positive": BIRU,
-                         "Mostly Positive": "#5c9dd6", "Mixed": EMAS, "Negative": MERAH},
+                         "Overwhelmingly Positive": HIJAU, "Very Positive": BIRU,
+                         "Mostly Positive": "#3FA45B", "Mixed": ORANYE, "Negative": MERAH},
                      labels={"x": "Jumlah game", "y": ""})
         fig.update_layout(showlegend=False)
         tampilkan(fig)
-        st.caption(f"{ribuan(tanpa)} game lain belum memiliki ulasan (tidak ditampilkan). "
-                   "Steam punya 9 tingkat; di sini diringkas jadi 5.")
+        st.caption(f"{ribuan(tanpa)} game lain belum punya ulasan (tidak ditampilkan).")
 
-    # catatan E1: distribusi rilis per tahun + tanda data parsial
     st.markdown("#### 📅 Kapan game paling banyak rilis?")
     tahun_maks = int(df["release_year"].max())
     per_tahun = df["release_year"].value_counts().sort_index()
     per_tahun = per_tahun[per_tahun.index >= 2010]
     fig = px.area(x=per_tahun.index, y=per_tahun.values,
-                  labels={"x": "Tahun rilis", "y": "Jumlah game"})
+                  labels={"x": "Tahun rilis", "y": "Jumlah game"},
+                  color_discrete_sequence=[BIRU])
     tampilkan(fig)
-    st.caption(f"Tahun {tahun_maks} masih berjalan / snapshot belum lengkap, "
-               f"jadi jumlahnya turun tajam — bukan berarti industri anjlok. "
-               f"Snapshot data: Maret 2025.")
+    st.caption(f"Tahun {tahun_maks} masih berjalan / snapshot belum lengkap, jadi turun tajam — "
+               "bukan berarti industri anjlok. Snapshot data: Maret 2025.")
 
-    # catatan E5: harga per kelompok
     st.markdown("#### 💵 Berapa biasanya harga game berbayar?")
     bayar = df[df["price"] > 0].copy()
-    batas_bin = [0, 5, 10, 20, 30, 40, 60, np.inf]
+    bins = [0, 5, 10, 20, 30, 40, 60, np.inf]
     label_bin = ["< $5", "$5–10", "$10–20", "$20–30", "$30–40", "$40–60", "$60+"]
-    bayar["kelompok"] = pd.cut(bayar["price"], bins=batas_bin, labels=label_bin, right=False)
+    bayar["kelompok"] = pd.cut(bayar["price"], bins=bins, labels=label_bin, right=False)
     kel = bayar["kelompok"].value_counts().reindex(label_bin).fillna(0)
-    fig = px.bar(x=kel.index, y=kel.values, labels={"x": "Kisaran harga", "y": "Jumlah game"})
+    fig = px.bar(x=kel.index, y=kel.values, color_discrete_sequence=[ORANYE],
+                 labels={"x": "Kisaran harga", "y": "Jumlah game"})
     tampilkan(fig)
     st.caption(f"Semua harga dalam USD. Game di atas ${harga_maks_data:.0f} tetap ada di dataset.")
 
 
 st.divider()
-st.caption(f"🎮 Steamalytics · Data: [Steam Games Dataset (Kaggle)](https://www.kaggle.com/datasets/artermiloff/steam-games-dataset)"
-           f" · {ribuan(len(df))} game · snapshot Maret 2025 · harga 0 berarti gratis pada snapshot, "
-           "bukan selalu gratis permanen.")
+st.markdown(f"{karakter_blocky(BIRU, 44)}", unsafe_allow_html=True)
+st.caption("🧱 Steamalytics · Data: [Steam Games Dataset (Kaggle)](https://www.kaggle.com/datasets/artermiloff/steam-games-dataset)"
+           f" · {ribuan(len(df))} game · snapshot Maret 2025 · harga 0 berarti gratis pada snapshot.")
