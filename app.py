@@ -97,6 +97,8 @@ st.html(f"""
 
   /* ===== TAB ===== */
   .stTabs [data-baseweb="tab-list"] {{ gap:6px; border:none; }}
+  /* Bug 2.3: sembunyikan garis bawah merah bawaan Streamlit yang bentrok dgn border balok */
+  .stTabs [data-baseweb="tab-highlight"] {{ display:none !important; }}
   .stTabs [data-baseweb="tab"] {{
     font-family:'Fredoka',sans-serif; font-weight:700; text-transform:uppercase;
     border:3px solid {DARK}; border-radius:8px; background:{KARTU}; color:{DARK};
@@ -214,6 +216,10 @@ GENRE_LIST = ["Action", "Adventure", "RPG", "Strategy", "Simulation",
               "Sports", "Racing", "Puzzle", "Shooter", "Horror",
               "Indie", "Casual", "Free To Play", "Massively Multiplayer"]
 
+# Bug 3.3: genre/software non-game yang tidak boleh masuk pencarian game
+NON_GAME_PATTERN = ("Utilities|Software|Animation & Modeling|"
+                    "Video Production|Design & Illustration|Web Publishing")
+
 
 # ---------------------------------------------------------------- data
 
@@ -249,41 +255,60 @@ with st.sidebar:
     st.markdown("### 🧱 Filter Game")
     st.caption("Susun kriteria game yang kamu cari.")
 
-    cari = st.text_input("Cari judul game", placeholder="Contoh: Stardew, Dota, Rust...")
-    kate = st.radio("Model Harga", ["Semua Game", "Gratis (Free-to-Play)", "Berbayar"])
+    # Nilai default reset (dipakai callback reset agar konsisten)
+    def reset_filter():
+        for k in ("cari", "kate", "tanpa_batas", "max_price", "rating_preset",
+                  "min_ulasan", "genre", "plats", "urut", "show_idr",
+                  "exclude_non_game", "skala_log"):
+            st.session_state.pop(k, None)
+        st.session_state["pilihan"] = []
+
+    cari = st.text_input("Cari judul game", key="cari",
+                         placeholder="Contoh: Stardew, Dota, Rust...")
+    kate = st.radio("Model Harga", ["Semua Game", "Gratis (Free-to-Play)", "Berbayar"],
+                    key="kate")
 
     harga_maks_data = float(df["price"].max())
-    tanpa_batas = st.checkbox("Tanpa batas harga", value=True)
-    max_price = (harga_maks_data + 1) if tanpa_batas else st.slider(
-        "Batas Harga Maksimum", 0.0, float(np.ceil(harga_maks_data / 10) * 10), 60.0, 5.0,
-        format="$%.0f")
+    tanpa_batas = st.checkbox("Tanpa batas harga", value=True, key="tanpa_batas")
+    if tanpa_batas:
+        max_price = harga_maks_data + 1
+    else:
+        max_price = st.slider(
+            "Batas Harga Maksimum", 0.0, float(np.ceil(harga_maks_data / 10) * 10), 60.0, 5.0,
+            format="$%.0f", key="max_price")
 
     rating_preset = st.selectbox("Kualitas Ulasan", [
         "Semua Rating (0%+)", "Mixed ke atas (60%+)", "Mostly Positive ke atas (75%+)",
-        "Very Positive ke atas (85%+)", "Overwhelmingly Positive (95%+)"])
+        "Very Positive ke atas (85%+)", "Overwhelmingly Positive (95%+)"], key="rating_preset")
     min_rating = {"Semua Rating (0%+)": 0, "Mixed ke atas (60%+)": 60,
                   "Mostly Positive ke atas (75%+)": 75, "Very Positive ke atas (85%+)": 85,
                   "Overwhelmingly Positive (95%+)": 95}[rating_preset]
 
-    min_ulasan = st.selectbox("Minimal Ulasan", [0, 50, 100, 1000, 10000], index=1)
-    genre = st.selectbox("Genre", ["Semua"] + GENRE_LIST)
-    plats = st.multiselect("Sistem Operasi", ["Windows", "Mac", "Linux"],
+    min_ulasan = st.selectbox("Minimal Ulasan", [0, 50, 100, 1000, 10000], index=1, key="min_ulasan")
+    genre = st.selectbox("Genre", ["Semua"] + GENRE_LIST, key="genre")
+    plats = st.multiselect("Sistem Operasi", ["Windows", "Mac", "Linux"], key="plats",
                            placeholder="Semua platform")
+    # Bug 3.3: default aktif — kecualikan software non-game (Wallpaper Engine, dsb.)
+    exclude_non_game = st.checkbox(
+        "Kecualikan software non-game", value=True, key="exclude_non_game",
+        help="Sembunyikan Wallpaper Engine & aplikasi utilitas lain dari daftar game.")
 
     st.divider()
     urut = st.selectbox("Urutkan", [
         "Paling ramai dimainkan", "Rating positif tertinggi", "Ulasan terbanyak",
-        "Paling baru rilis", "Termurah", "Terbanyak dimiliki"])
-    show_idr = st.toggle("Tampilkan estimasi Rupiah (1 USD ≈ Rp16.000)", value=False)
+        "Paling baru rilis", "Termurah", "Terbanyak dimiliki"], key="urut")
+    show_idr = st.toggle("Tampilkan estimasi Rupiah (1 USD ≈ Rp16.000)",
+                         value=False, key="show_idr")
 
-    if st.button("🔄 Reset Filter", width="stretch"):
-        st.rerun()
+    # Bug 1.1: pakai callback reset, BUKAN st.rerun() telanjang (yang tak balikin default)
+    st.button("🔄 Reset Filter", width="stretch", on_click=reset_filter)
 
 
 # ---- filter
 hasil = df.copy()
 if cari.strip():
-    hasil = hasil[hasil["name"].str.contains(cari.strip(), case=False, na=False)]
+    # Bug 4.2: regex=False agar karakter regex (C++, (...), [..]) tak bikin crash
+    hasil = hasil[hasil["name"].str.contains(cari.strip(), case=False, na=False, regex=False)]
 if kate == "Gratis (Free-to-Play)":
     hasil = hasil[hasil["price"] == 0]
 elif kate == "Berbayar":
@@ -292,6 +317,9 @@ if genre != "Semua":
     hasil = hasil[hasil["genres_text"].fillna("").str.contains(genre, case=False, regex=False)]
 for p in plats:
     hasil = hasil[hasil[p.lower()]]
+# Bug 3.3: opsi untuk mengecualikan software non-game (Wallpaper Engine, dsb.)
+if exclude_non_game:
+    hasil = hasil[~hasil["genres_text"].fillna("").str.contains(NON_GAME_PATTERN, case=False, regex=True)]
 hasil = hasil[hasil["pct_pos_total"] >= min_rating]
 hasil = hasil[hasil["num_reviews_total"] >= min_ulasan]
 hasil = hasil[hasil["price"] <= max_price]
@@ -383,6 +411,7 @@ with tab_explore:
 with tab_compare:
     st.subheader("⚖️ Bandingkan Game")
     st.caption("Pilih 2–4 game untuk melihat mana yang lebih unggul.")
+    # Bug 1.4: pilihan dari tabel disimpan di session_state, jadi tak hilang saat pindah tab/filter
     pilihan = st.session_state.get("pilihan", [])
     default = pilihan if len(pilihan) >= 2 else ["Counter-Strike 2", "Dota 2"]
     compare_list = st.multiselect(
@@ -393,7 +422,12 @@ with tab_compare:
     if len(compare_list) < 2:
         st.info("Pilih minimal **2 game** untuk mulai membandingkan.")
     else:
-        b = df[df["name"].isin(compare_list)].copy()
+        # Bug 3.4: judul kembar (624 judul punya >1 entri) bikin kartu >4 & berantakan.
+        # drop_duplicates ambil entri CCU tertinggi per judul, lalu batasi maks 4.
+        b = (df[df["name"].isin(compare_list)]
+             .sort_values("peak_ccu", ascending=False)
+             .drop_duplicates(subset=["name"]))
+        b = b.head(4).copy()
         best_rating = b["pct_pos_total"].max()
         best_ccu = b["peak_ccu"].max()
         best_harga = b.loc[b["price"] > 0, "price"].min() if (b["price"] > 0).any() else None
@@ -448,10 +482,15 @@ with tab_stats:
     c1, c2 = st.columns(2)
     with c1:
         st.markdown("#### 🔥 10 Game Paling Ramai")
+        skala_log = st.checkbox("Skala logaritmik", value=False, key="skala_log",
+                                help="Nyalakan kalau batang game kecil tak terlihat karena CS2 jomplang.")
         top = df.nlargest(10, "peak_ccu").sort_values("peak_ccu")
         fig = px.bar(top, x="peak_ccu", y="name", orientation="h",
                      color_discrete_sequence=[MERAH], text_auto=".2s",
                      labels={"name": "", "peak_ccu": "Rekor Pemain Aktif"})
+        # Bug 3.5: skala log agar game indie tak tertelan di samping CS2 (1,2 jt)
+        if skala_log:
+            fig.update_xaxes(type="log")
         tampilkan(fig)
     with c2:
         st.markdown("#### 🗳️ Konsensus Ulasan")
