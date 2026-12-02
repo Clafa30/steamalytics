@@ -269,7 +269,7 @@ with st.sidebar:
         "Paling baru rilis", "Termurah", "Terbanyak dimiliki"])
     show_idr = st.toggle("Tampilkan estimasi Rupiah (1 USD ≈ Rp16.000)", value=False)
 
-    if st.button("🔄 Reset Filter", use_container_width=True):
+    if st.button("🔄 Reset Filter", width="stretch"):
         st.rerun()
 
 
@@ -364,7 +364,7 @@ with tab_explore:
                     "Steam", display_text="Buka ↗", width="small"),
                 "Pilih": st.column_config.CheckboxColumn("⚖️", default=False, width="small"),
             },
-            hide_index=True, use_container_width=True, height=520,
+            hide_index=True, width="stretch", height=520,
             disabled=["Judul", "Cover", "Harga", "Rating", "Ulasan", "Rekor Pemain",
                       "Steam"],
         )
@@ -410,7 +410,7 @@ with tab_compare:
               <p style="margin:6px 0;font-size:.85rem;color:{MUTED};">Rilis {int(row['release_year'])} • {row['genre_utama']}</p>
             </div>
             """, unsafe_allow_html=True)
-            c.link_button("Buka di Steam ↗", row["steam_url"], use_container_width=True)
+            c.link_button("Buka di Steam ↗", row["steam_url"], width="stretch")
 
 
 # ---------------------------------------------------------------- TAB 3

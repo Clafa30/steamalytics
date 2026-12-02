@@ -13,6 +13,10 @@ KOLOM = set("""appid name release_date release_year release_month price price_st
 def load_data():
     if not DATA_PATH.is_file():
         raise FileNotFoundError(f"Dataset tidak ditemukan: {DATA_PATH}")
+    if DATA_PATH.stat().st_size == 0:
+        raise FileNotFoundError(
+            "Dataset kosong (0 byte). Ini biasanya karena CSV belum selesai "
+            "diunduh saat deploy. Tunggu beberapa detik lalu muat ulang halaman.")
     return _baca(DATA_PATH, DATA_PATH.stat().st_mtime_ns)
 
 
