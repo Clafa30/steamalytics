@@ -25,7 +25,10 @@ MUTED = "#6B6B6B"
 PALET_BRICK = [MERAH, BIRU, KUNING, HIJAU, ORANYE, UNGUP]
 
 # ---- CSS BLOCKY: balok 3D, studs, tombol chunky, karakter blocky ----
-st.markdown(f"""
+# PAKAI st.html (BUKAN st.markdown): markdown-it di Streamlit 1.68 nge-strip
+# tag <style>, bikin CSS bocor jadi teks di layar. st.html nyuntik raw HTML
+# apa adanya, jadi <style> tetap utuh & style balok ke-apply beneran.
+st.html(f"""
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
 <style>
   .stApp {{
@@ -128,7 +131,7 @@ st.markdown(f"""
              text-align:center; height:100%; box-shadow:7px 7px 0 rgba(27,27,27,.16); }}
   .compare img {{ width:100%; border-radius:6px; border:2px solid {DARK}; margin-bottom:10px; }}
 </style>
-""", unsafe_allow_html=True)
+""")
 
 
 # ---------------------------------------------------------------- komponen blocky
