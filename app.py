@@ -112,6 +112,10 @@ st.html(f"""
   }}
   a {{ color:{BIRU}; font-weight:600; }}
   .stCaption, [data-testid="stCaptionContainer"] {{ color:{MUTED}; }}
+  /* WARNA INLINE WAJIB MENANG: tanpa ini, .stCaption abu-abu menimpa
+     teks berwarna (rating/badge) di dalam container caption -> jadi kabur. */
+  .stCaption span, [data-testid="stCaptionContainer"] span {{ color: inherit; }}
+  .stCaption b, [data-testid="stCaptionContainer"] b {{ color: inherit; }}
   :focus-visible {{ outline:3px solid {BIRU}; outline-offset:3px; }}
   hr {{ border-color: rgba(27,27,27,.15); }}
   [data-testid="stSidebar"] {{ background:{KARTU}; border-right:3px solid {DARK}; }}
@@ -184,9 +188,9 @@ def label_rating(pct):
     if pct >= 85:
         return "Very Positive", BIRU
     if pct >= 75:
-        return "Mostly Positive", "#3FA45B"
+        return "Mostly Positive", "#2E7D32"   # ditingkatkan dari #3FA45B (3.15 FAIL) -> AA
     if pct >= 60:
-        return "Mixed", ORANYE
+        return "Mixed", "#C05300"             # ditingkatkan dari #F57C20 (2.7 FAIL) -> AA
     return "Negative", MERAH
 
 
@@ -458,7 +462,7 @@ with tab_stats:
         fig = px.bar(x=nilai.values, y=nilai.index, orientation="h",
                      color=nilai.index, color_discrete_map={
                          "Overwhelmingly Positive": HIJAU, "Very Positive": BIRU,
-                         "Mostly Positive": "#3FA45B", "Mixed": ORANYE, "Negative": MERAH},
+                         "Mostly Positive": "#2E7D32", "Mixed": "#C05300", "Negative": MERAH},
                      labels={"x": "Jumlah game", "y": ""})
         fig.update_layout(showlegend=False)
         tampilkan(fig)
