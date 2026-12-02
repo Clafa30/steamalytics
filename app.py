@@ -78,7 +78,7 @@ st.html(f"""
     box-shadow: 9px 9px 0 rgba(27,27,27,.16);
     padding:22px 26px; margin-bottom:10px; display:flex; align-items:center; gap:20px;
   }}
-  .hero h1 {{ margin:0; font-size:2.1rem; }}
+  .hero h1 {{ margin:0; font-size:2.1rem; white-space:nowrap; }}   /* judul tak terpotong */
   .hero h1 span {{ color: {MERAH}; }}
   .hero p {{ margin:6px 0 0; color:{MUTED}; font-size:1rem; }}
 
@@ -114,6 +114,14 @@ st.html(f"""
   }}
   a {{ color:{BIRU}; font-weight:600; }}
   .stCaption, [data-testid="stCaptionContainer"] {{ color:{MUTED}; }}
+  /* Bug #2 (dark-mode): paksa teks widget gelap — tema native Streamlit bisa balik
+     putih di atas putih kalau OS/browser user Dark Mode, walau config.toml = light */
+  .stApp, .stApp p, .stApp span, .stApp label, .stApp small,
+  [data-testid="stSidebar"] p, [data-testid="stSidebar"] span,
+  [data-testid="stSidebar"] label, [data-testid="stWidgetLabel"] p,
+  [data-testid="stCaptionContainer"] p, .stRadio label div p,
+  .stCheckbox label div p, .stSelectbox label, .stTextInput label
+  {{ color:{DARK} !important; }}
   /* WARNA INLINE WAJIB MENANG: tanpa ini, .stCaption abu-abu menimpa
      teks berwarna (rating/badge) di dalam container caption -> jadi kabur. */
   .stCaption span, [data-testid="stCaptionContainer"] span {{ color: inherit; }}
@@ -238,7 +246,9 @@ df = siapkan_data()
 
 # ================================================================ HERO
 
-st.markdown(f"""
+# st.html (BUKAN st.markdown): markdown-it Streamlit 1.68 nge-strip <svg>,
+# bikin ikon minifig bocor jadi kode mentah di layar. st.html nyuntik raw HTML.
+st.html(f"""
 <div class="hero">
   {karakter_blocky(KUNING, 84)}
   <div>
@@ -246,7 +256,7 @@ st.markdown(f"""
     <p>Temukan game Steam terbaik, cek keramaian pemain, dan bandingkan sebelum membeli.</p>
   </div>
 </div>
-""", unsafe_allow_html=True)
+""")
 
 
 # ================================================================ SIDEBAR
@@ -347,7 +357,7 @@ nilai_kpi = [
      top_game["name"][:20] if top_game is not None else "-"),
 ]
 for c, (label, nilai, sub), warna in zip([col1, col2, col3, col4], nilai_kpi, warna_kpi):
-    c.markdown(balok(label, nilai, sub, warna), unsafe_allow_html=True)
+    c.html(balok(label, nilai, sub, warna))
 
 st.caption("🧱 Rekor Pemain Aktif = pemain online bersamaan tertinggi yang pernah tercatat, "
            "bukan total pemilik.")
@@ -381,20 +391,23 @@ with tab_explore:
         kat["Harga"] = kat["price"].apply(format_harga)
         # Rating: cukup angka % + label singkat tanpa em-dash
         kat["Rating"] = kat["pct_pos_total"].fillna(0).astype(int).astype(str) + "%"
+        # Bug #5: seragamkan pemisah ribuan ke TITIK (sama dgn kartu KPI 27.737),
+        # bukan koma localized (8,632,939) yang bentrok dengan pemisah desimal ID.
+        kat["Ulasan"] = kat["num_reviews_total"].fillna(0).astype(int).map(ribuan)
+        kat["Rekor Pemain"] = kat["peak_ccu"].fillna(0).astype(int).map(ribuan)
         kat["Pilih"] = False
 
         edit = st.data_editor(
-            kat[["name", "cover", "Harga", "Rating", "num_reviews_total", "peak_ccu",
+            kat[["name", "cover", "Harga", "Rating", "Ulasan", "Rekor Pemain",
                  "steam_url", "Pilih"]]
-            .rename(columns={"name": "Judul", "cover": "Cover", "num_reviews_total": "Ulasan",
-                             "peak_ccu": "Rekor Pemain", "steam_url": "Steam"}),
+            .rename(columns={"name": "Judul", "cover": "Cover", "steam_url": "Steam"}),
             column_config={
                 "Judul": st.column_config.TextColumn("Judul", width="medium"),
                 "Cover": st.column_config.ImageColumn("Cover", width="small"),
                 "Harga": st.column_config.TextColumn("Harga", width="medium"),
                 "Rating": st.column_config.TextColumn("Rating", width="small"),
-                "Ulasan": st.column_config.NumberColumn("Ulasan", format="localized"),
-                "Rekor Pemain": st.column_config.NumberColumn("Rekor Pemain", format="localized"),
+                "Ulasan": st.column_config.TextColumn("Ulasan", width="small"),
+                "Rekor Pemain": st.column_config.TextColumn("Rekor Pemain", width="small"),
                 "Steam": st.column_config.LinkColumn(
                     "Steam", display_text="Buka ↗", width="small"),
                 "Pilih": st.column_config.CheckboxColumn("⚖️", default=False, width="small"),
@@ -457,7 +470,7 @@ with tab_compare:
 # ---------------------------------------------------------------- TAB 3
 
 with tab_stats:
-    st.markdown(f"{karakter_blocky(HIJAU, 44)}", unsafe_allow_html=True)
+    st.html(f"{karakter_blocky(HIJAU, 44)}")
     st.markdown("#### 💎 Hidden Gems — rating tinggi, belum terlalu terkenal")
     gems = hasil[(hasil["pct_pos_total"] >= 90) & (hasil["price"] <= 15) &
                  (hasil["num_reviews_total"].between(500, 10000))].head(6)
@@ -531,6 +544,6 @@ with tab_stats:
 
 
 st.divider()
-st.markdown(f"{karakter_blocky(BIRU, 44)}", unsafe_allow_html=True)
+st.html(f"{karakter_blocky(BIRU, 44)}")
 st.caption("🧱 Steamalytics · Data: [Steam Games Dataset (Kaggle)](https://www.kaggle.com/datasets/artermiloff/steam-games-dataset)"
            f" · {ribuan(len(df))} game · snapshot Maret 2025 · harga 0 berarti gratis pada snapshot.")

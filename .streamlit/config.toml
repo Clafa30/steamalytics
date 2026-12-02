@@ -1,9 +1,11 @@
 [theme]
-base = "dark"
-primaryColor = "#7DD3A0"
-backgroundColor = "#0B1220"
-secondaryBackgroundColor = "#141E33"
-textColor = "#E8EEF6"
+# Wajib "light": CSS blocky paksa latar putih, jadi tema native HARUS light
+# agar teks widget (label/radio/selectbox) tetap gelap — bukan putih di atas putih.
+base = "light"
+primaryColor = "#0D69AB"
+backgroundColor = "#F4F5F7"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1B1B1B"
 font = "sans serif"
 
 [browser]
