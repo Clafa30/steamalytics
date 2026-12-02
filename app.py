@@ -332,40 +332,41 @@ with tab_explore:
                    "atau ubah genre di panel kiri.")
     else:
         st.caption(f"Menampilkan 100 teratas dari {ribuan(len(hasil))} game. "
-                   "Centang **Bandingkan** untuk memilih ke tab sebelah.")
+                   "Centang **⚖️** untuk memilih ke tab Bandingkan.")
         kat = hasil.head(100).copy()
-        kat["Harga"] = kat["price"].apply(
-            lambda x: "Gratis" if x == 0 else
-            (f"${x:,.2f} (Rp{int(x*16000):,})".replace(",", ".") if show_idr else f"${x:,.2f}"))
-        lab = kat["pct_pos_total"].apply(lambda p: label_rating(p)[0])
-        kat["Rating"] = kat["pct_pos_total"].fillna(0).astype(int).astype(str) + "% — " + lab
-        kat["Pemilik"] = np.where(kat["pemilik_ok"],
-                                  kat["owners_midpoint"].apply(ringkas), "-")
+
+        def format_harga(x):
+            if x == 0:
+                return "Gratis"
+            usd = f"${x:.0f}" if x == int(x) else f"${x:.2f}"
+            if show_idr:
+                return f"{usd}\nRp{ringkas(x * 16000)}"
+            return usd
+
+        kat["Harga"] = kat["price"].apply(format_harga)
+        # Rating: cukup angka % + label singkat tanpa em-dash
+        kat["Rating"] = kat["pct_pos_total"].fillna(0).astype(int).astype(str) + "%"
         kat["Pilih"] = False
 
         edit = st.data_editor(
             kat[["name", "cover", "Harga", "Rating", "num_reviews_total", "peak_ccu",
-                 "Pemilik", "release_year", "genre_utama", "steam_url", "Pilih"]]
+                 "steam_url", "Pilih"]]
             .rename(columns={"name": "Judul", "cover": "Cover", "num_reviews_total": "Ulasan",
-                             "peak_ccu": "Rekor Pemain", "release_year": "Rilis",
-                             "genre_utama": "Genre", "steam_url": "Toko Steam"}),
+                             "peak_ccu": "Rekor Pemain", "steam_url": "Steam"}),
             column_config={
-                "Judul": st.column_config.TextColumn("Judul", width="large"),
-                "Cover": st.column_config.ImageColumn("Cover", width="medium"),
-                "Harga": st.column_config.TextColumn("Harga", width="small"),
-                "Rating": st.column_config.TextColumn("Rating Ulasan", width="medium"),
-                "Ulasan": st.column_config.NumberColumn("Total Ulasan", format="localized"),
+                "Judul": st.column_config.TextColumn("Judul", width="medium"),
+                "Cover": st.column_config.ImageColumn("Cover", width="small"),
+                "Harga": st.column_config.TextColumn("Harga", width="medium"),
+                "Rating": st.column_config.TextColumn("Rating", width="small"),
+                "Ulasan": st.column_config.NumberColumn("Ulasan", format="localized"),
                 "Rekor Pemain": st.column_config.NumberColumn("Rekor Pemain", format="localized"),
-                "Pemilik": st.column_config.TextColumn("Perkiraan Pemilik", width="small"),
-                "Rilis": st.column_config.NumberColumn("Rilis", format="%d", width="small"),
-                "Genre": st.column_config.TextColumn("Genre", width="medium"),
-                "Toko Steam": st.column_config.LinkColumn(
-                    "Toko Steam", display_text="Buka di Steam ↗", width="small"),
-                "Pilih": st.column_config.CheckboxColumn("Bandingkan", default=False, width="small"),
+                "Steam": st.column_config.LinkColumn(
+                    "Steam", display_text="Buka ↗", width="small"),
+                "Pilih": st.column_config.CheckboxColumn("⚖️", default=False, width="small"),
             },
             hide_index=True, use_container_width=True, height=520,
             disabled=["Judul", "Cover", "Harga", "Rating", "Ulasan", "Rekor Pemain",
-                      "Pemilik", "Rilis", "Genre", "Toko Steam"],
+                      "Steam"],
         )
         st.session_state["pilihan"] = edit[edit["Pilih"]]["Judul"].tolist()
 
