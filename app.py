@@ -365,8 +365,10 @@ st.caption("🧱 Rekor Pemain Aktif = pemain online bersamaan tertinggi yang per
 
 # ================================================================ TABS
 
-tab_explore, tab_compare, tab_stats = st.tabs([
-    "🕹️ Katalog Game", "⚖️ Bandingkan", "📊 Tren & Rekomendasi"])
+# Urutan sesuai keinginan user: visualisasi paling awal (langsung kelihatan),
+# katalog di tengah, bandingkan, dan Hidden Gems paling bawah.
+tab_stats, tab_explore, tab_compare = st.tabs([
+    "📊 Tren & Visualisasi", "🕹️ Katalog Game", "⚖️ Bandingkan"])
 
 
 # ---------------------------------------------------------------- TAB 1
@@ -467,15 +469,102 @@ with tab_compare:
             c.link_button("Buka di Steam ↗", row["steam_url"], width="stretch")
 
 
-# ---------------------------------------------------------------- TAB 3
+# ---------------------------------------------------------------- TAB 1 (VISUALISASI)
 
 with tab_stats:
+    st.markdown("### 📊 Tren & Visualisasi Steam")
+    st.caption("Ringkasan pasar Steam dari {ribuan(len(df))} game · snapshot Maret 2025.".replace("{ribuan(len(df))}", ribuan(len(df))))
+
+    # ---- Grafik 1 & 2: Gratis vs Berbayar
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown("#### 🆓 Perbandingan Peak CCU: Gratis vs Berbayar")
+        df["grup_harga"] = np.where(df["price"] == 0, "Gratis", "Berbayar")
+        ccu_grup = df.groupby("grup_harga")["peak_ccu"].sum().reindex(["Gratis", "Berbayar"])
+        fig = px.pie(names=ccu_grup.index, values=ccu_grup.values, hole=0.45,
+                     color=ccu_grup.index, color_discrete_map={"Gratis": HIJAU, "Berbayar": BIRU})
+        fig.update_layout(showlegend=True)
+        tampilkan(fig)
+        st.caption("Bagian pemain online yang masuk ke game gratis vs berbayar.")
+    with c2:
+        st.markdown("#### ⭐ Perbandingan Ulasan Positif: Gratis vs Berbayar")
+        pos_grup = df.groupby("grup_harga")["num_reviews_total"].sum().reindex(["Gratis", "Berbayar"])
+        fig = px.pie(names=pos_grup.index, values=pos_grup.values, hole=0.45,
+                     color=pos_grup.index, color_discrete_map={"Gratis": HIJAU, "Berbayar": BIRU})
+        tampilkan(fig)
+        st.caption("Distribusi ulasan (positif) antara game gratis dan berbayar.")
+
+    # ---- Grafik 3: Komposisi harga
+    st.markdown("#### 🥧 Komposisi Game Gratis dan Berbayar")
+    komp = df["grup_harga"].value_counts().reindex(["Gratis", "Berbayar"])
+    fig = px.pie(names=komp.index, values=komp.values, hole=0.4,
+                 color=komp.index, color_discrete_map={"Gratis": HIJAU, "Berbayar": ORANYE})
+    fig.update_traces(textinfo="percent")   # px.pie tak punya text_auto
+    tampilkan(fig)
+    st.caption(f"{ribuan(int(komp['Gratis']))} game gratis · {ribuan(int(komp['Berbayar']))} game berbayar.")
+
+    # ---- Grafik 4: Popularitas per genre
+    st.markdown("#### 🎮 Popularitas Berdasarkan Genre (Total Peak CCU)")
+    # explode genre -> pemisah genre di dataset adalah " | " (bukan koma)
+    gexp = (df[["peak_ccu", "genres_text"]].dropna(subset=["genres_text"])
+            .assign(genre_tok=lambda d: d["genres_text"].str.split(r"\s*\|\s*"))
+            .explode("genre_tok"))
+    gexp["genre_tok"] = gexp["genre_tok"].str.strip()
+    gexp = gexp[gexp["genre_tok"].isin(GENRE_LIST)]
+    genre_ccu = gexp.groupby("genre_tok")["peak_ccu"].sum().nlargest(10).sort_values()
+    fig = px.bar(x=genre_ccu.values, y=genre_ccu.index, orientation="h",
+                 color_discrete_sequence=[BIRU], text_auto=".2s",
+                 labels={"x": "Total Peak CCU", "y": ""})
+    tampilkan(fig)
+    st.caption("Genre dengan pemain online paling banyak (10 besar).")
+
+    # ---- Grafik 5: Harga vs Peak CCU
+    st.markdown("#### 💰 Hubungan Harga dengan Peak CCU")
+    samp = df[(df["peak_ccu"] > 0) & (df["price"] <= 100)].sample(min(3000, (df["price"] <= 100).sum()), random_state=42)
+    fig = px.scatter(samp, x="price", y="peak_ccu", color="grup_harga",
+                     color_discrete_map={"Gratis": HIJAU, "Berbayar": BIRU},
+                     labels={"price": "Harga (USD)", "peak_ccu": "Peak CCU (log)"},
+                     hover_name="name", opacity=0.6)
+    fig.update_yaxes(type="log")
+    tampilkan(fig)
+    st.caption("Sumbu Y logaritmik · sampel acak 3.000 game berharga ≤ $100.")
+
+    # ---- Grafik 6: Estimasi Pemilik vs Peak CCU
+    st.markdown("#### 👥 Estimasi Pemilik vs Peak CCU")
+    own = df[(df["peak_ccu"] > 0) & (df["owners_midpoint"] > 0)].sample(min(3000, (df["peak_ccu"] > 0).sum()), random_state=42)
+    fig = px.scatter(own, x="owners_midpoint", y="peak_ccu",
+                     color_discrete_sequence=[KUNING], labels={
+                         "owners_midpoint": "Estimasi Pemilik (log)", "peak_ccu": "Peak CCU (log)"},
+                     hover_name="name", opacity=0.5)   # tanpa trendline (butuh statsmodels)
+    fig.update_xaxes(type="log"); fig.update_yaxes(type="log")
+    tampilkan(fig)
+    st.caption("Korelasi antara perkiraan jumlah pemilik dan pemain aktif · sampel acak 3.000 game.")
+
+    # ---- Grafik 7: Popularitas per platform
+    st.markdown("#### 🖥️ Perbandingan Berdasarkan Platform")
+    plat = pd.DataFrame({
+        "Platform": ["Windows", "Mac", "Linux"],
+        "Jumlah Game": [int(df["windows"].sum()), int(df["mac"].sum()), int(df["linux"].sum())],
+        "Total Peak CCU": [int(df[df["windows"]]["peak_ccu"].sum()),
+                           int(df[df["mac"]]["peak_ccu"].sum()),
+                           int(df[df["linux"]]["peak_ccu"].sum())],
+    })
+    fig = px.bar(plat, x="Platform", y="Jumlah Game", color_discrete_sequence=[MERAH])
+    fig.update_traces(text=plat["Jumlah Game"].map(ribuan), textposition="outside")
+    fig.update_layout(showlegend=False)
+    tampilkan(fig)
+    st.caption(" · ".join([f"{r['Platform']}: {ribuan(r['Jumlah Game'])} game / "
+                           f"{ringkas(r['Total Peak CCU'])} CCU"
+                           for _, r in plat.iterrows()]))
+
+    # ---- Hidden Gems (PALING BAWAH)
+    st.divider()
     st.html(f"{karakter_blocky(HIJAU, 44)}")
     st.markdown("#### 💎 Hidden Gems — rating tinggi, belum terlalu terkenal")
-    gems = hasil[(hasil["pct_pos_total"] >= 90) & (hasil["price"] <= 15) &
-                 (hasil["num_reviews_total"].between(500, 10000))].head(6)
+    gems = df[(df["pct_pos_total"] >= 90) & (df["price"] <= 15) &
+              (df["num_reviews_total"].between(500, 10000))].head(6)
     if gems.empty:
-        st.info("Belum ada game yang masuk kategori ini dengan filter aktif.")
+        st.info("Belum ada game yang masuk kategori ini.")
     else:
         for _, g in gems.iterrows():
             lab, warna = label_rating(g["pct_pos_total"])
@@ -490,57 +579,6 @@ with tab_stats:
               </div>
             </div>
             """, unsafe_allow_html=True)
-
-    st.divider()
-    c1, c2 = st.columns(2)
-    with c1:
-        st.markdown("#### 🔥 10 Game Paling Ramai")
-        skala_log = st.checkbox("Skala logaritmik", value=False, key="skala_log",
-                                help="Nyalakan kalau batang game kecil tak terlihat karena CS2 jomplang.")
-        top = df.nlargest(10, "peak_ccu").sort_values("peak_ccu")
-        fig = px.bar(top, x="peak_ccu", y="name", orientation="h",
-                     color_discrete_sequence=[MERAH], text_auto=".2s",
-                     labels={"name": "", "peak_ccu": "Rekor Pemain Aktif"})
-        # Bug 3.5: skala log agar game indie tak tertelan di samping CS2 (1,2 jt)
-        if skala_log:
-            fig.update_xaxes(type="log")
-        tampilkan(fig)
-    with c2:
-        st.markdown("#### 🗳️ Konsensus Ulasan")
-        urutan = ["Overwhelmingly Positive", "Very Positive", "Mostly Positive", "Mixed", "Negative"]
-        kons = df["pct_pos_total"].apply(lambda p: label_rating(p)[0])
-        tanpa = (kons == "Tanpa ulasan").sum()
-        nilai = kons.value_counts().reindex(urutan).fillna(0)
-        fig = px.bar(x=nilai.values, y=nilai.index, orientation="h",
-                     color=nilai.index, color_discrete_map={
-                         "Overwhelmingly Positive": HIJAU, "Very Positive": BIRU,
-                         "Mostly Positive": "#2E7D32", "Mixed": "#C05300", "Negative": MERAH},
-                     labels={"x": "Jumlah game", "y": ""})
-        fig.update_layout(showlegend=False)
-        tampilkan(fig)
-        st.caption(f"{ribuan(tanpa)} game lain belum punya ulasan (tidak ditampilkan).")
-
-    st.markdown("#### 📅 Kapan game paling banyak rilis?")
-    tahun_maks = int(df["release_year"].max())
-    per_tahun = df["release_year"].value_counts().sort_index()
-    per_tahun = per_tahun[per_tahun.index >= 2010]
-    fig = px.area(x=per_tahun.index, y=per_tahun.values,
-                  labels={"x": "Tahun rilis", "y": "Jumlah game"},
-                  color_discrete_sequence=[BIRU])
-    tampilkan(fig)
-    st.caption(f"Tahun {tahun_maks} masih berjalan / snapshot belum lengkap, jadi turun tajam — "
-               "bukan berarti industri anjlok. Snapshot data: Maret 2025.")
-
-    st.markdown("#### 💵 Berapa biasanya harga game berbayar?")
-    bayar = df[df["price"] > 0].copy()
-    bins = [0, 5, 10, 20, 30, 40, 60, np.inf]
-    label_bin = ["< $5", "$5–10", "$10–20", "$20–30", "$30–40", "$40–60", "$60+"]
-    bayar["kelompok"] = pd.cut(bayar["price"], bins=bins, labels=label_bin, right=False)
-    kel = bayar["kelompok"].value_counts().reindex(label_bin).fillna(0)
-    fig = px.bar(x=kel.index, y=kel.values, color_discrete_sequence=[ORANYE],
-                 labels={"x": "Kisaran harga", "y": "Jumlah game"})
-    tampilkan(fig)
-    st.caption(f"Semua harga dalam USD. Game di atas ${harga_maks_data:.0f} tetap ada di dataset.")
 
 
 st.divider()
