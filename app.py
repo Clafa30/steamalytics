@@ -580,50 +580,6 @@ else:
         </div>
         """, unsafe_allow_html=True)
         c.link_button("Buka di Steam ↗", row["steam_url"], width="stretch")
-        st.warning("Tidak ada game yang cocok. Coba longgarkan batas harga, rating, "
-                   "atau ubah genre di panel kiri.")
-    else:
-        st.caption(f"Menampilkan 100 teratas dari {ribuan(len(hasil))} game. "
-                   "Centang **⚖️** untuk memilih ke tab Bandingkan.")
-        kat = hasil.head(100).copy()
-
-        def format_harga(x):
-            if x == 0:
-                return "Gratis"
-            usd = f"${x:.0f}" if x == int(x) else f"${x:.2f}"
-            if show_idr:
-                return f"{usd}\nRp{ringkas(x * 16000)}"
-            return usd
-
-        kat["Harga"] = kat["price"].apply(format_harga)
-        # Rating: cukup angka % + label singkat tanpa em-dash
-        kat["Rating"] = kat["pct_pos_total"].fillna(0).astype(int).astype(str) + "%"
-        # Bug #5: seragamkan pemisah ribuan ke TITIK (sama dgn kartu KPI 27.737),
-        # bukan koma localized (8,632,939) yang bentrok dengan pemisah desimal ID.
-        kat["Ulasan"] = kat["num_reviews_total"].fillna(0).astype(int).map(ribuan)
-        kat["Rekor Pemain"] = kat["peak_ccu"].fillna(0).astype(int).map(ribuan)
-        kat["Pilih"] = False
-
-        edit = st.data_editor(
-            kat[["name", "cover", "Harga", "Rating", "Ulasan", "Rekor Pemain",
-                 "steam_url", "Pilih"]]
-            .rename(columns={"name": "Judul", "cover": "Cover", "steam_url": "Steam"}),
-            column_config={
-                "Judul": st.column_config.TextColumn("Judul", width="medium"),
-                "Cover": st.column_config.ImageColumn("Cover", width="small"),
-                "Harga": st.column_config.TextColumn("Harga", width="medium"),
-                "Rating": st.column_config.TextColumn("Rating", width="small"),
-                "Ulasan": st.column_config.TextColumn("Ulasan", width="small"),
-                "Rekor Pemain": st.column_config.TextColumn("Rekor Pemain", width="small"),
-                "Steam": st.column_config.LinkColumn(
-                    "Steam", display_text="Buka ↗", width="small"),
-                "Pilih": st.column_config.CheckboxColumn("⚖️", default=False, width="small"),
-            },
-            hide_index=True, width="stretch", height=520,
-            disabled=["Judul", "Cover", "Harga", "Rating", "Ulasan", "Rekor Pemain",
-                      "Steam"],
-        )
-        st.session_state["pilihan"] = edit[edit["Pilih"]]["Judul"].tolist()
 
 
 st.divider()
