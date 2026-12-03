@@ -74,13 +74,14 @@ st.html(f"""
 
   /* ===== HERO ===== */
   .hero {{
-    background: {KARTU}; border:3px solid {DARK}; border-radius:12px;
-    box-shadow: 9px 9px 0 rgba(27,27,27,.16);
-    padding:22px 26px; margin-bottom:10px; display:flex; align-items:center; gap:20px;
+    border:4px solid #1B1B1B; border-radius:20px; background:linear-gradient(135deg,#FFFFFF 0%,#EDF0F4 100%);
+    box-shadow:9px 9px 0 rgba(27,27,27,.16);
+    padding:26px 26px 24px; margin-bottom:10px; display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px;
   }}
-  .hero h1 {{ margin:0; font-size:2.1rem; white-space:nowrap; }}   /* judul tak terpotong */
+  .hero img {{ width:150px; height:150px; object-fit:contain; }}
+  .hero h1 {{ margin:2px 0 0; font-size:2.1rem; white-space:nowrap; }}   /* judul tak terpotong */
   .hero h1 span {{ color: {MERAH}; }}
-  .hero p {{ margin:6px 0 0; color:{MUTED}; font-size:1rem; }}
+  .hero p {{ margin:6px 0 0; color:{MUTED}; font-size:1rem; max-width:640px; }}
 
   /* ===== TOMBOL chunky (tekan turun) ===== */
   .stButton > button {{
@@ -246,13 +247,23 @@ df = siapkan_data()
 
 # ================================================================ HERO
 
+# Logo brand di-embed base64 (thumbnail PNG 150px, ~77KB) agar tampil pasti
+# di Streamlit Cloud tanpa tergantung static-file serving.
+import base64
+import os
+_logo_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "logo.png")
+try:
+    LOGO_B64 = base64.b64encode(open(_logo_path, "rb").read()).decode()
+except FileNotFoundError:
+    LOGO_B64 = ""   # fallback: logo hilang -> hero tetap jalan (hanya tanpa gambar)
+
 # st.html (BUKAN st.markdown): markdown-it Streamlit 1.68 nge-strip <svg>,
 # bikin ikon minifig bocor jadi kode mentah di layar. st.html nyuntik raw HTML.
 st.html(f"""
 <div class="hero">
-  {karakter_blocky(KUNING, 84)}
+  <img src="data:image/png;base64,{LOGO_B64}" alt="Logo Steamalytics">
   <div>
-    <h1>🧱 Steam<span>alytics</span></h1>
+    <h1>Steam<span>alytics</span></h1>
     <p>Temukan game Steam terbaik, cek keramaian pemain, dan bandingkan sebelum membeli.</p>
   </div>
 </div>
