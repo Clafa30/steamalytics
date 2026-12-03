@@ -423,14 +423,23 @@ with c2:
     st.markdown("#### ⭐ Perbandingan Ulasan Positif: Gratis vs Berbayar")
     # Catatan #2: rata-rata PERSENTASE ulasan positif (0-100%), pakai min. ulasan sama
     pos_grup = dfh.groupby("grup_harga")["pct_pos_total"].mean().reindex(["Gratis", "Berbayar"])
-    fig = px.bar(x=pos_grup.index, y=pos_grup.values,
-                 color=pos_grup.index, color_discrete_map={"Gratis": HIJAU, "Berbayar": BIRU},
-                 labels={"x": "Kategori Harga", "y": "Rata-rata % Ulasan Positif"})
-    fig.update_traces(text=[f"{v:.1f}%" for v in pos_grup.values], textposition="outside")
+    # label HARUS 1-per-1 per batang: siapkan kolom teks lalu map ke tiap kategori
+    # (update_traces dengan 1 array nempel label yang sama ke SEMUA trace -> nyasar)
+    plot_pos = pos_grup.reset_index()
+    plot_pos.columns = ["Kategori Harga", "pct"]
+    plot_pos["Label"] = plot_pos["pct"].map(lambda v: f"{v:.1f}%")
+    fig = px.bar(plot_pos, x="Kategori Harga", y="pct",
+                 color="Kategori Harga", color_discrete_map={"Gratis": HIJAU, "Berbayar": BIRU},
+                 labels={"pct": "Rata-rata % Ulasan Positif"}, text="Label",
+                 custom_data=["pct"])
+    fig.update_traces(textposition="outside", cliponaxis=False,
+                      hovertemplate="%{x}<br>Rata-rata % Ulasan Positif = %{customdata[0]:.1f}%<extra></extra>")
     fig.update_yaxes(range=[0, 100])
-    fig.update_layout(showlegend=False)
+    fig.update_layout(showlegend=False, uniformtext_minsize=13, uniformtext_mode="hide")
     tampilkan(fig)
-    st.caption("Rata-rata persentase ulasan positif per game (skala 0–100%).")
+    _g, _b = pos_grup["Gratis"], pos_grup["Berbayar"]
+    st.caption(f"Rata-rata persentase ulasan positif per game (skala 0–100%). "
+               f"Gratis **{_g:.1f}%** · Berbayar **{_b:.1f}%** — beda ~{_b - _g:.1f} poin persen.")
 
 # ---- Grafik 3: Komposisi harga
 st.markdown("#### 🥧 Komposisi Game Gratis dan Berbayar")
