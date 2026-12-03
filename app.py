@@ -78,10 +78,8 @@ st.html(f"""
     box-shadow:9px 9px 0 rgba(27,27,27,.16);
     padding:26px 26px 24px; margin-bottom:10px; display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px;
   }}
-  .hero img {{ width:150px; height:150px; object-fit:contain; }}
-  .hero h1 {{ margin:2px 0 0; font-size:2.1rem; white-space:nowrap; }}   /* judul tak terpotong */
-  .hero h1 span {{ color: {MERAH}; }}
-  .hero p {{ margin:6px 0 0; color:{MUTED}; font-size:1rem; max-width:640px; }}
+  .hero img {{ width:340px; height:auto; max-width:100%; object-fit:contain; }}
+  .hero p {{ margin:0; color:{MUTED}; font-size:1rem; max-width:640px; }}
 
   /* ===== TOMBOL chunky (tekan turun) ===== */
   .stButton > button {{
@@ -261,11 +259,8 @@ except FileNotFoundError:
 # bikin ikon minifig bocor jadi kode mentah di layar. st.html nyuntik raw HTML.
 st.html(f"""
 <div class="hero">
-  <img src="data:image/png;base64,{LOGO_B64}" alt="Logo Steamalytics">
-  <div>
-    <h1>Steam<span>alytics</span></h1>
-    <p>Temukan game Steam terbaik, cek keramaian pemain, dan bandingkan sebelum membeli.</p>
-  </div>
+  <img src="data:image/png;base64,{LOGO_B64}" alt="Steamalytics">
+  <p>Temukan game Steam terbaik, cek keramaian pemain, dan bandingkan sebelum membeli.</p>
 </div>
 """)
 
