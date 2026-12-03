@@ -76,7 +76,7 @@ st.html(f"""
   .hero {{
     border:4px solid #1B1B1B; border-radius:20px; background:linear-gradient(135deg,#FFFFFF 0%,#EDF0F4 100%);
     box-shadow:9px 9px 0 rgba(27,27,27,.16);
-    padding:26px 26px 24px; margin-bottom:10px; display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px;
+    padding:26px 26px 24px; margin:56px 0 10px; display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px;
   }}
   .hero img {{ width:340px; height:auto; max-width:100%; object-fit:contain; }}
   .hero p {{ margin:0; color:{MUTED}; font-size:1rem; max-width:640px; }}
