@@ -382,22 +382,54 @@ st.caption(f"Ringkasan pasar Steam dari {ribuan(len(df))} game · snapshot Maret
 
 # ---- Grafik 1 & 2: Gratis vs Berbayar
 c1, c2 = st.columns(2)
+df["grup_harga"] = np.where(df["price"] == 0, "Gratis", "Berbayar")
+# ---- Grafik Kategori Harga: filter minimum ulasan SENDIRI (pisah dari katalog)
+# Catatan #4: filter min. ulasan katalog TIDAK boleh membatasi analisis kategori harga.
+# Kita pakai kontrol lokal, default 100, bisa diubah.
+scope_harga = st.radio(
+    "Cakupan data (grafik harga):", ["Seluruh game", "Khusus Peak CCU > 0"],
+    horizontal=True, key="scope_harga",
+    help="Hasilnya berbeda: banyak game tidak punya rekor pemain (CCU 0).")
+min_ulasan_harga = st.selectbox(
+    "Minimal ulasan (grafik harga):", [0, 50, 100, 1000, 10000],
+    index=2, key="min_ulasan_harga",
+    help="Bersihkan bias: game minim ulasan punya rating tak stabil. Pisah dari filter katalog.")
+
+dfh = df[df["num_reviews_total"] >= min_ulasan_harga]
+if scope_harga == "Khusus Peak CCU > 0":
+    dfh = dfh[dfh["peak_ccu"] > 0]
+
 with c1:
     st.markdown("#### 🆓 Perbandingan Peak CCU: Gratis vs Berbayar")
-    df["grup_harga"] = np.where(df["price"] == 0, "Gratis", "Berbayar")
-    ccu_grup = df.groupby("grup_harga")["peak_ccu"].sum().reindex(["Gratis", "Berbayar"])
-    fig = px.pie(names=ccu_grup.index, values=ccu_grup.values, hole=0.45,
-                 color=ccu_grup.index, color_discrete_map={"Gratis": HIJAU, "Berbayar": BIRU})
-    fig.update_layout(showlegend=True)
+    agg = dfh.groupby("grup_harga")["peak_ccu"].agg(
+        rata="mean", median="median").reindex(["Gratis", "Berbayar"])
+    plot_df = agg.reset_index().melt(id_vars="grup_harga",
+                                     value_vars=["rata", "median"],
+                                     var_name="Metrik", value_name="Peak CCU")
+    plot_df["Metrik"] = plot_df["Metrik"].map({"rata": "Rata-rata", "median": "Median"})
+    fig = px.bar(plot_df, x="grup_harga", y="Peak CCU", color="Metrik",
+                 barmode="group", color_discrete_map={"Rata-rata": HIJAU, "Median": BIRU},
+                 labels={"grup_harga": "Kategori Harga", "Peak CCU": "Peak CCU / game"},
+                 text_auto=".0f")
+    fig.update_layout(legend_title_text="")
     tampilkan(fig)
-    st.caption("Bagian pemain online yang masuk ke game gratis vs berbayar.")
+    def _fmt(v): return ribuan(int(round(v)))
+    st.caption(f"Rata-rata per game — Gratis: {_fmt(agg.loc['Gratis','rata'])} · "
+               f"Berbayar: {_fmt(agg.loc['Berbayar','rata'])} · "
+               f"Median — Gratis: {_fmt(agg.loc['Gratis','median'])} · "
+               f"Berbayar: {_fmt(agg.loc['Berbayar','median'])}")
 with c2:
     st.markdown("#### ⭐ Perbandingan Ulasan Positif: Gratis vs Berbayar")
-    pos_grup = df.groupby("grup_harga")["num_reviews_total"].sum().reindex(["Gratis", "Berbayar"])
-    fig = px.pie(names=pos_grup.index, values=pos_grup.values, hole=0.45,
-                 color=pos_grup.index, color_discrete_map={"Gratis": HIJAU, "Berbayar": BIRU})
+    # Catatan #2: rata-rata PERSENTASE ulasan positif (0-100%), pakai min. ulasan sama
+    pos_grup = dfh.groupby("grup_harga")["pct_pos_total"].mean().reindex(["Gratis", "Berbayar"])
+    fig = px.bar(x=pos_grup.index, y=pos_grup.values,
+                 color=pos_grup.index, color_discrete_map={"Gratis": HIJAU, "Berbayar": BIRU},
+                 labels={"x": "Kategori Harga", "y": "Rata-rata % Ulasan Positif"})
+    fig.update_traces(text=[f"{v:.1f}%" for v in pos_grup.values], textposition="outside")
+    fig.update_yaxes(range=[0, 100])
+    fig.update_layout(showlegend=False)
     tampilkan(fig)
-    st.caption("Distribusi ulasan (positif) antara game gratis dan berbayar.")
+    st.caption("Rata-rata persentase ulasan positif per game (skala 0–100%).")
 
 # ---- Grafik 3: Komposisi harga
 st.markdown("#### 🥧 Komposisi Game Gratis dan Berbayar")
@@ -411,7 +443,7 @@ st.caption(f"{ribuan(int(komp['Gratis']))} game gratis · {ribuan(int(komp['Berb
 # ---- Grafik 4: Popularitas per genre
 st.markdown("#### 🎮 Popularitas Berdasarkan Genre (Total Peak CCU)")
 # explode genre -> pemisah genre di dataset adalah " | " (bukan koma)
-gexp = (df[["peak_ccu", "genres_text"]].dropna(subset=["genres_text"])
+gexp = (df[["peak_ccu", "price", "genres_text"]].dropna(subset=["genres_text"])
         .assign(genre_tok=lambda d: d["genres_text"].str.split(r"\s*\|\s*"))
         .explode("genre_tok"))
 gexp["genre_tok"] = gexp["genre_tok"].str.strip()
@@ -421,7 +453,22 @@ fig = px.bar(x=genre_ccu.values, y=genre_ccu.index, orientation="h",
              color_discrete_sequence=[BIRU], text_auto=".2s",
              labels={"x": "Total Peak CCU", "y": ""})
 tampilkan(fig)
-st.caption("Genre dengan pemain online paling banyak (10 besar).")
+st.caption("Genre dengan rekor pemain serentak tertinggi yang pernah tercatat (10 besar).")
+
+# ---- Grafik 4b: rata-rata Peak CCU gratis vs berbayar per genre (grouped bar)
+# Catatan #3: pertahankan grafik di atas, tambah pembanding per-genre dgn 2 batang.
+st.markdown("#### 🎮 Rata-rata Peak CCU: Gratis vs Berbayar per Genre")
+gexp2 = gexp.copy()
+gexp2["grup_harga"] = np.where(gexp2["price"] == 0, "Gratis", "Berbayar")
+top10_genre = genre_ccu.nlargest(10).index   # pakai genre terpopuler dari grafik atas
+gmean = (gexp2[gexp2["genre_tok"].isin(top10_genre)]
+         .groupby(["genre_tok", "grup_harga"])["peak_ccu"].mean().reset_index())
+fig = px.bar(gmean, x="genre_tok", y="peak_ccu", color="grup_harga", barmode="group",
+             color_discrete_map={"Gratis": HIJAU, "Berbayar": BIRU},
+             labels={"genre_tok": "Genre", "peak_ccu": "Rata-rata Peak CCU / game"})
+fig.update_layout(legend_title_text="")
+tampilkan(fig)
+st.caption("Setiap genre punya dua batang pembanding (gratis vs berbayar) · rata-rata per game.")
 
 # ---- Grafik 5: Harga vs Peak CCU
 st.markdown("#### 💰 Hubungan Harga dengan Peak CCU")
