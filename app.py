@@ -345,6 +345,7 @@ URUT = {"Paling ramai dimainkan": ("peak_ccu", False),
         "Ulasan terbanyak": ("num_reviews_total", False),
         "Paling baru rilis": ("release_year", False),
         "Termurah": ("price", True),
+        "Termahal": ("price", False),
         "Terbanyak dimiliki": ("owners_midpoint", False)}
 kolom, naik = URUT[urut]
 hasil = hasil.sort_values(kolom, ascending=naik)
@@ -545,7 +546,25 @@ if hasil.empty:
 else:
     st.caption(f"Menampilkan 100 teratas dari {ribuan(len(hasil))} game. "
                "Centang **⚖️** untuk memilih game ke bagian Perbandingan.")
-    kat = hasil.head(100).copy()
+    if urut in ("Termurah", "Termahal"):
+        # Ada 14rb+ game gratis (price=0). Kalau sortir di dalam head(100), hasilnya kacau:
+        # "Termurah" cuma dapat 100 game gratis semua; "Termahal" kepotong di ~$199.
+        # Solusi: sortir di SELURUH hasil dengan grup semantik, lalu ambil 100.
+        #  - Termurah (naik): Gratis -> $0.49 -> $0.50 -> ... naik
+        #  - Termahal (turun): mahal -> murah -> ... -> Gratis paling bawah
+        _asc = (urut == "Termurah")
+        _grp = np.where(hasil["price"] == 0, -1, hasil["price"])
+        _kat = hasil.assign(_grp=_grp).sort_values(["_grp", "price"], ascending=[_asc, _asc])
+        if _asc:
+            # Termurah: agar game berbayar termurah tetap terlihat setelah blok gratis,
+            # bagikan slot: 50 gratis + 50 berbayar termurah.
+            _gratis = _kat[_kat["_grp"] == -1].head(50)
+            _bayar = _kat[_kat["_grp"] != -1].head(100 - len(_gratis))
+            kat = pd.concat([_gratis, _bayar]).copy()
+        else:
+            kat = _kat.head(100).copy()
+    else:
+        kat = hasil.head(100).copy()
 
     def format_harga(x):
         if x == 0:
